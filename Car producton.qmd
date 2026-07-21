@@ -1,0 +1,449 @@
+---
+title: "Car Performance Analysis"
+subtitle: "Exploratory Data Analysis and Statistical Inference" 
+author: "Funyufunyu Tshipfuralo Leigh" 
+ 
+
+title-block-banner: "#141c2b" 
+title-block-banner-color: "#ffffff" 
+title-block-style: manuscript 
+
+code-line-numbers: true 
+code-block-border-left: "#006b34" 
+code-annotations: select 
+code-block-bg: "#e5f0ea" 
+code-fold: true
+number-sections: true 
+fontcolor: "#141c2b"
+
+format: 
+  html:   
+    self-contained: true
+css: style.css 
+
+---
+
+# Introduction
+
+Understanding the performance of different car models is essential for improving customer satisfaction and maintaining a competitive position in the automotive industry. This project analyses the performance of three car models across various regions in South Africa by examining vehicle reliability, customer satisfaction, and market impact. The objective is to identify patterns and relationships that influence brand performance and to provide insights that can support improvements in product quality, enhance customer experience, and inform data-driven business decision-making.
+
+## Project Overview
+
+This project uses exploratory data analysis and statistical inference to evaluate the performance of three car models across South Africa. The analysis investigates warranty claims, customer satisfaction, and market impact to identify performance differences and support business decision-making.
+
+## Business Questions
+
+The following business questions guide this analysis:
+
+1. Which car model has the highest customer satisfaction score?
+2. Which car model appears to be the most reliable based on the number of warranty claims?
+3. Is there a relationship between customer satisfaction and market impact?
+4. Does the number of warranty claims follow a Poisson distribution, making it suitable for predicting future warranty claims?
+5. Is there statistical evidence to support the company's claim that Sedans have higher customer satisfaction than Hatchbacks?
+6. Do the different car models perform differently in terms of reliability, customer satisfaction, and market impact?
+
+```{r}
+#| label: setup_project  
+
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, cache = TRUE) 
+
+# packages
+library(tidyverse)
+library(skimr)
+library(confintr)
+library(e1071)
+# Import data set
+car_data <- read_csv("car_data.csv",show_col_types = FALSE)
+```
+
+
+## Data
+
+The data includes the following variables
+
+- ID – A unique numerical identifier for each observation in the dataset.
+- Region – A categorical variable indicating the geographical region where - the vehicle is located.
+- Car_Model – A categorical variable representing the type of car model.
+- Number_of_warranty_claims – A discrete numerical variable indicating the number of warranty claims recorded for each car model.
+- Customer_satisfaction_score – A continuous variable measuring customer satisfaction on a scale from 1 to 10.
+- Market_impact_score – A continuous variable representing the market performance or influence of each car model.
+
+The first six entries of the data set.
+
+```{r}
+# Display the first six entries
+knitr::kable(head(car_data))
+
+```
+
+## Dataset Overview
+
+The dataset contains information on the performance of different car models across various regions in South Africa. It includes variables related to vehicle reliability, customer satisfaction, market performance, and other characteristics that influence brand performance. The dataset serves as the foundation for exploring trends, identifying relationships, and answering the business questions outlined in this report.
+
+
+#  Exploratory Data Analysis (EDA)
+
+## Summary Statistics
+
+Summary statistics provide an overview of the numerical variables in the dataset by describing their central tendency, variability, and range. These measures help identify the overall distribution of the data and provide an initial understanding of vehicle reliability, customer satisfaction, and market impact before conducting more detailed exploratory analyses.
+
+```{r}
+my_skim <- skim_with(
+  numeric = sfl(Average = mean, 
+                Standard_Deviation = sd, 
+                Minimum = min, 
+                Percentile_25th = ~ quantile(., .25, type = 6),
+                Median = median,
+                Percentile_75th = ~ quantile(., .75, type = 6),
+                Maximum = max),
+  append = FALSE
+)
+
+# Summary statistics
+my_skim(car_data)
+
+```
+
+
+Skewness provides a numerical summary of the shape of the numerical
+variables in the sample data. The skewness of the numeric variables in
+the solar data is summarized below.
+
+The summary statistics indicate that the dataset contains **248 observations**, providing a sufficient number of records for conducting meaningful exploratory data analysis and statistical inference.
+
+The **number_of_warranty_claims** variable is a discrete numerical variable representing the number of warranty claims reported for each vehicle. It ranges from **0 to 10**, with an average of **[3.54]** warranty claims per vehicle. This shows that there are little claims made
+indicating the cars are in good shape.
+
+The **customer_satisfaction_score** variable is a continuous numerical measure of customer satisfaction. The average satisfaction score is **[6.98]**, indicating that customers are generally satisfied with their vehicles.
+
+The **market_impact_score** variable is also a continuous numerical measure that reflects the overall market performance of each car model. The average market impact score is **[ 6.97]**, suggesting that the car models demonstrate a positive level of market performance.
+
+Overall,the summary indicate that there's a balance mix of performance
+providing a solid foundation for further analysis for customer
+satisfaction, reliability, and brand performance.
+
+## Skewness
+
+Skewness provides a measure of the symmetry of a distribution. It indicates whether the data are symmetrically distributed or whether the observations tend to be concentrated on one side of the distribution. Examining the skewness of the numerical variables helps assess the shape of the data and determine whether the variables are approximately normally distributed before conducting further statistical analyses.
+
+
+```{r}
+# e1071 package calculates skewness and relative kurtosis
+knitr::kable(
+ car_data %>%
+    summarise( 
+      number_of_warranty_claims_skewness = e1071::skewness(number_of_warranty_claims),
+      customer_satisfaction_score = e1071::skewness(customer_satisfaction_score),
+      market_impact_score = e1071::skewness(market_impact_score)
+    )
+  
+)
+```
+The **number of warranty claims** has a skewness value of **0.91**, indicating a **moderately positively skewed** distribution. This suggests that most vehicles have relatively few warranty claims, while a smaller number of vehicles experience a higher number of claims.
+
+The **customer satisfaction score** has a skewness value of **−0.11**, while the **market impact score** has a skewness value of **−0.23**. Both values are close to zero, indicating that these variables are **approximately symmetric** with only a slight negative skew.
+
+Overall, the skewness results suggest that the numerical variables are reasonably well distributed, with no evidence of severe skewness or extreme asymmetry. This indicates that the dataset is suitable for further exploratory data analysis and statistical inference.
+
+##Kurtosis
+
+Kurtosis provides a numerical summary of the ‘heaviness’ of the tails of the numeric variables in the sample data. The relative kurtosis of the numeric variables in the solar data is summarized below
+
+```{r}
+# relative kurtosis across all numeric columns
+knitr::kable(
+  car_data %>%select(-id)%>%
+  summarise(across(where(is.numeric), ~ e1071::kurtosis(.x), .names = "{.col}_kurtosis"))
+)
+```
+
+The relative kurtosis values provide information about the tail heaviness of the numerical variables. The **number of warranty claims** has a kurtosis value of **0.60**, indicating a **slightly leptokurtic** distribution. This suggests that the distribution has slightly heavier tails than a normal distribution, meaning that relatively high or low warranty claim counts occur somewhat more frequently than expected under normality.
+
+The **customer satisfaction score** has a kurtosis value of **0.18**, which is close to zero. This indicates that the distribution is **approximately mesokurtic**, with tail behaviour similar to that of a normal distribution.
+
+Similarly, the **market impact score** has a kurtosis value of **−0.13**, indicating a **slightly platykurtic** distribution. This suggests marginally lighter tails than a normal distribution, with fewer extreme observations.
+
+Overall, the kurtosis values are all close to zero, indicating that the numerical variables do not exhibit substantial departures from normality in terms of tail heaviness. Consequently, there is little evidence of excessive outliers in the dataset.
+
+## Distribution of Categorical Variable The distribution of categorical variables may be explored visually as well as through the use of frequency tables.
+
+### Figure 1 gives us an indication of the spread of the model type.
+
+```{r}
+# Distribution of Car Models
+ggplot(car_data, aes(x = car_model)) +
+  geom_bar(fill = "#737CA1") +
+  labs(
+    title = "Distribution of Car Models",
+    x = "Car Model",
+    y = "Frequency"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold"),
+    axis.title = element_text(face = "bold")
+  )
+```
+
+The bar chart illustrates the distribution of the three car models included in the dataset. **Hatchback** has the highest frequency of observations, followed by **Compact SUV**, while **Sedan** has the lowest frequency. However, the differences in the number of observations across the three car models are relatively small, indicating that the dataset is reasonably balanced. This balanced distribution ensures that each car model is adequately represented, allowing for meaningful comparisons of warranty claims, customer satisfaction, and market impact in the subsequent analyses.
+
+
+### Figure 2 gives us an indication of the number of warranty claims across
+different car models.
+
+```{r}
+ggplot(car_data, aes(x = car_model,
+                     y = number_of_warranty_claims,
+                     fill = car_model)) +
+  geom_boxplot() +
+  labs(
+    title = "Warranty Claims by Car Model",
+    x = "Car Model",
+    y = "Number of Warranty Claims"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+Figure 2 illustrates the distribution of warranty claims across the three car models. The boxplot indicates that **Sedan** vehicles have the highest median number of warranty claims, suggesting that they generally experience more warranty-related issues than the other car models. **Hatchback** vehicles have the lowest median number of warranty claims, indicating better reliability, while **Compact SUVs** fall between the two.
+
+The variability in warranty claims is relatively similar across the three car models, although each model contains a small number of outliers with unusually high warranty claim counts. Overall, the results suggest that vehicle reliability differs slightly by car model, with Hatchbacks appearing to perform better in terms of fewer warranty claims.
+
+### Figure 3: Scatter Plot of Customer Satisfaction Score vs. Market Impact Score
+
+A scatter plot is used to examine the relationship between two continuous variables. It helps identify whether an increase or decrease in one variable is associated with changes in another variable. In this analysis, the relationship between customer satisfaction scores and market impact scores is investigated.
+
+
+```{r}
+ggplot(car_data,
+       aes(x = customer_satisfaction_score,
+           y = market_impact_score)) +
+  geom_point(color = "#737CA1", alpha = 0.7) +
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  labs(
+    title = "Customer Satisfaction Score vs. Market Impact Score",
+    x = "Customer Satisfaction Score",
+    y = "Market Impact Score"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold"),
+    axis.title = element_text(face = "bold")
+  )
+```
+ The scatter plot illustrates the relationship between **customer satisfaction scores** and **market impact scores**. The red line represents the fitted linear regression line, showing the overall trend between the two variables. The upward slope of the regression line indicates a **weak positive linear relationship**, suggesting that vehicles with higher customer satisfaction scores tend to have slightly higher market impact scores. However, the observations are widely scattered around the regression line, indicating that the relationship is relatively weak. This suggests that while customer satisfaction may influence market impact, other factors are also likely to contribute to a vehicle's performance in the market
+ 
+
+### Boxplots of Customer Satisfaction Scores by Car Model and Region
+
+Box plots provide a visual summary of the distribution of customer satisfaction scores across different car models and regions. They display the median, quartiles, overall spread of the data, and any potential outliers. These plots make it easier to compare customer satisfaction levels between groups and identify differences in variability or unusual observations.
+
+
+```{R}
+ggplot(car_data,
+       aes(x = car_model,
+           y = customer_satisfaction_score,
+           fill = car_model)) +
+  geom_boxplot() +
+  facet_wrap(~ region) +
+  labs(
+    title = "Customer Satisfaction Score by Car Model Across Regions",
+    x = "Car Model",
+    y = "Customer Satisfaction Score"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(hjust = 0.5, face = "bold")
+  )
+```
+### Figure 4:Customer Satisfaction Scores by Car Model Across Regions
+
+the distribution of customer satisfaction scores for the three car models across the six regions included in the study. Across most regions, **Hatchback** vehicles have the highest median customer satisfaction scores, indicating that customers are generally more satisfied with this car model. **Compact SUVs** typically have median satisfaction scores that fall between those of Hatchbacks and Sedans, while **Sedans** generally exhibit the lowest median satisfaction scores.
+
+The spread of customer satisfaction scores is relatively similar across the regions, although a few outliers are observed. These outliers represent vehicles with unusually high or low customer satisfaction scores. Overall, the boxplots suggest that customer satisfaction varies more by **car model** than by **region**, with Hatchbacks consistently achieving higher satisfaction scores across most regions.
+
+# Statistical Inference
+
+Statistical inference allows us to draw conclusions about a population
+based on a sample. In this section, we will construct a confidence
+interval and perform a hypothesis test.
+
+## Confidence inteval for market impact score
+
+```{r}
+ ci <- ci_mean(car_data$market_impact_score) 
+
+# Preview
+ci
+```
+A 95% confidence interval was constructed to estimate the population mean market impact score. The sample mean market impact score is **6.97**, and the **95% confidence interval ranges from 6.85 to 7.09**. This indicates that we are **95% confident** that the true population mean market impact score lies between **6.85** and **7.09**.
+
+The confidence interval is relatively narrow, suggesting that the sample provides a precise estimate of the population mean. Overall, the results indicate that the average market impact score is close to **7**, reflecting a generally positive market performance of the car models included in the dataset.
+
+## Fit a discrete distribution
+
+### Poisson Distribution for Number of Warranty Claims
+
+
+```{r}
+# Fitting a poisson distribution to warranty claims
+lambda_hat <- mean(car_data$number_of_warranty_claims)
+lambda_hat
+```
+
+The **number of warranty claims** is a discrete count variable, making the Poisson distribution an appropriate probability model. The Poisson parameter was estimated using the sample mean, resulting in an estimated value of **λ = 3.54**. This indicates that, on average, each vehicle records approximately **3.54 warranty claims**.
+
+The goodness of fit of the Poisson distribution is assessed by comparing the observed frequencies of warranty claims with the frequencies expected under the fitted Poisson distribution. A close agreement between the observed and expected frequencies suggests that the Poisson distribution provides an appropriate model for the warranty claims data
+
+### Figure: Observed and Expected Warranty Claims
+
+```{r}
+observed_claims <- as.numeric(names(table(car_data$number_of_warranty_claims)))
+observed_claims <- sort(observed_claims)
+pois_probs <- dpois(0:observed_claims[(length(observed_claims)-1)], lambda_hat) 
+    
+pois_probs <- c(pois_probs, 1-sum(pois_probs))
+
+pois_exp_fz <- round(nrow(car_data)*pois_probs)
+
+# data
+plot_data <- 
+data.frame(
+  
+  warranty_claims = factor(
+        as.character(c(observed_claims[1:(length(observed_claims)-1)],  paste0(">=",observed_claims[length(observed_claims)]) )), 
+        levels = c(as.character(c(observed_claims[1:(length(observed_claims)-1)], paste0(">=",observed_claims[length(observed_claims)]) ))) ),
+  observed = as.numeric(table(car_data$number_of_warranty_claims)),
+  pois = pois_exp_fz
+               
+) %>% 
+      pivot_longer(names_to = "shapes", values_to = "vals", observed:pois) %>% 
+      mutate(shapes = factor(shapes, levels = c("observed", "pois")))
+
+
+
+
+# plot
+
+ggplot(plot_data, aes(x = warranty_claims, y = vals, fill = shapes, colour = shapes, width=.8)) +
+  # draw polygons
+  geom_bar(position = "dodge", stat = "identity") +
+  geom_text(aes(label=vals), position=position_dodge(width=0.9), vjust=-0.75,  size = 2) +
+  # axis labels
+  labs(x = "Number of Warranty Claims", y = "Number of Observations", title = "Observed and Expected Warranty Claims") +
+  ylim(0, max(plot_data$vals) + 5) +
+  # manually determine colours of shapes
+  scale_fill_manual(
+  labels = c("Observed", "Poisson (λ = 3.54)"),
+  values = c("#4D4D4F", "#737CA1")
+) +
+ scale_color_manual(
+  labels = c("Observed", "Poisson (λ = 3.54)"),
+  values = c("#4D4D4F", "#737CA1")
+)+
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    legend.title = element_blank(),
+    legend.key.size = unit(0.5, 'cm'),
+    text = element_text(size = 9)
+  )
+
+```
+
+ Figure 5 compares the observed frequencies of warranty claims with the frequencies expected under the fitted Poisson distribution (λ = 3.54). The graph shows that the observed and expected frequencies are reasonably similar for several warranty claim categories, although noticeable differences exist in others. In particular, the observed frequencies for lower numbers of warranty claims differ from those predicted by the Poisson distribution, while the expected frequencies are higher for some of the middle claim categories.
+
+These differences suggest that the Poisson distribution may not perfectly represent the warranty claims data. However, a visual assessment alone is insufficient to determine whether the model provides an adequate fit. Therefore, a Chi-square goodness-of-fit test is performed to statistically evaluate the suitability of the Poisson distribution.
+
+**Null Hypothesis (H₀):** The number of warranty claims follows a Poisson distribution with parameter λ = 3.54.
+
+**Alternative Hypothesis (H₁):** The number of warranty claims does not follow a Poisson distribution with parameter λ = 3.54.
+
+```{r}
+
+chi_sq_gof <- chisq.test(x = as.numeric(table(car_data$number_of_warranty_claims)), p = pois_probs)
+chi_sq_gof
+```
+The p-value from the Chi-square goodness-of-fit test is **less than 0.05**. Therefore, the null hypothesis is rejected, providing strong evidence that the number of warranty claims does not follow a **Poisson(3.54)** distribution. This supports the visual assessment in Figure 5, which indicated that the Poisson distribution was not an adequate fit for the observed data.
+
+### Hypothesis Test on the Impact of Car Model on Customer Satisfaction
+
+The company claims that Sedans achieve higher customer satisfaction than
+Hatchbacks.This is tested on this data set through the hypothesis:
+
+Null Hypothesis (H₀): There is no significant difference in average
+customer satisfaction scores between Sedans and Hatchbacks.
+
+Alternative Hypothesis (H₁): Sedans have higher average customer
+satisfaction scores than Hatchbacks.
+
+```{r}
+install.packages("dplyr")
+library(dplyr)
+X <- car_data %>%
+  filter(car_model == "Sedan") %>%
+  select(customer_satisfaction_score)
+
+Y <- car_data %>%
+  filter(car_model == "Hatchback") %>%
+  select(customer_satisfaction_score)
+
+
+sedan_hatch_data <- car_data %>%
+  filter(car_model %in% c("Sedan", "Hatchback"))
+
+#for the test H0: Ux = Ux Ha: Ux > Uy
+t_test <- t.test(x = X$customer_satisfaction_score, 
+                 y = Y$customer_satisfaction_score, 
+                 alternative = "greater", 
+                 var.equal = TRUE)
+
+t_test
+```
+
+The assumptions for the independent two-sample t-test are that the two groups are independent, the customer satisfaction scores are approximately normally distributed, and the population variances are equal. The test comparing the mean customer satisfaction scores of **Sedans** and **Hatchbacks** produced a test statistic of **t = -10.127** with **163 degrees of freedom** and a **p-value of 1.00**. The sample mean customer satisfaction score was **6.57** for Sedans and **7.44** for Hatchbacks. The one-sided 95% confidence interval for the difference in means ranged from **-1.012** to **∞**.
+
+Since the **p-value is greater than the 5% significance level (0.05)**, we fail to reject the null hypothesis. Therefore, there is **no statistical evidence** to support the company's claim that Sedans have a higher average customer satisfaction score than Hatchbacks. In fact, the sample data indicate that **Hatchbacks have a higher average customer satisfaction score (7.44) than Sedans (6.57)**.
+
+# Summary of Insights
+
+The following insights were obtained from the exploratory data analysis and statistical inference:
+
+**Distribution of Car Models**:
+The dataset contains observations for Sedans, Hatchbacks, and Compact SUVs. Hatchbacks have the highest number of observations, followed by Compact SUVs, while Sedans have the fewest. The relatively balanced distribution of observations allows for meaningful comparisons between the different car models.
+
+**Customer Satisfaction and Market Impact**:
+The analysis indicates that Hatchbacks generally achieve the highest customer satisfaction scores, while Sedans tend to have the lowest. The scatter plot revealed a weak positive relationship between customer satisfaction and market impact, suggesting that higher customer satisfaction is associated with slightly higher market impact scores, although other factors are also likely to influence market performance.
+
+**Warranty Claims**:
+The boxplots showed differences in the distribution of warranty claims across the three car models. Sedans generally exhibited higher warranty claims than Hatchbacks, suggesting differences in vehicle reliability. However, further statistical analysis would be required to determine whether these differences are statistically significant.
+
+**Poisson Distribution for Warranty Claims**:
+A Poisson distribution with an estimated parameter of λ = 3.54 was fitted to the warranty claims data. The Chi-square goodness-of-fit test produced a p-value less than 0.05, indicating that the Poisson distribution does not adequately describe the observed warranty claims. Therefore, the Poisson model is not appropriate for predicting warranty claim frequencies in this dataset.
+
+**Hypothesis Test**:
+The independent two-sample t-test comparing customer satisfaction scores between Sedans and Hatchbacks produced a p-value of 1.00. Consequently, there is no statistical evidence to support the company's claim that Sedans have higher customer satisfaction than Hatchbacks. In fact, the sample data show that Hatchbacks have a higher average customer satisfaction score than Sedans.
+
+# Conclusion
+
+This study examined the performance of different car models across selected regions in South Africa using exploratory data analysis and statistical inference. The analysis focused on vehicle reliability, customer satisfaction, and market impact to identify factors that influence brand performance.
+
+The exploratory analysis showed that Hatchbacks generally achieved higher customer satisfaction scores than Sedans and Compact SUVs. A weak positive relationship was observed between customer satisfaction and market impact, suggesting that vehicles with higher customer satisfaction tend to have slightly higher market impact scores. However, the relationship was not strong, indicating that other factors also contribute to market performance.
+
+The analysis of warranty claims revealed differences in vehicle reliability across the car models. A Poisson distribution was fitted to the warranty claims data, but the Chi-square goodness-of-fit test indicated that the Poisson model did not adequately represent the observed data. Therefore, it is not appropriate for predicting warranty claim frequencies in this dataset.
+
+Finally, the hypothesis test comparing customer satisfaction between Sedans and Hatchbacks found no statistical evidence to support the company's claim that Sedans have higher customer satisfaction than Hatchbacks. Instead, the sample data indicated that Hatchbacks had the higher average customer satisfaction score.
+
+Overall, the findings demonstrate that customer satisfaction and vehicle reliability vary across car models, and these factors should be considered when evaluating product performance and developing strategies to improve customer experience and market competitiveness.
+
+# Recommendations
+
+Based on the findings of this study, the following recommendations are made:
+
+Improve the reliability of Sedan models by investigating the causes of their higher warranty claims and implementing quality improvements to reduce vehicle defects.
+Use Hatchback models as a benchmark for customer satisfaction. Identifying the features and characteristics that contribute to their higher satisfaction levels may help improve the performance of other car models.
+Enhance customer satisfaction initiatives, such as improving product quality, after-sales service, and customer support, as higher customer satisfaction is associated with improved market impact.
+Collect additional data on factors such as vehicle age, maintenance history, purchase price, fuel efficiency, and service quality. Including these variables may provide a better understanding of the factors influencing customer satisfaction and market performance.
+Consider alternative statistical models for warranty claims, as the Chi-square goodness-of-fit test indicated that the Poisson distribution does not adequately describe the observed data. Models such as the Negative Binomial distribution may provide a better fit for overdispersed count data.
+Continue monitoring customer satisfaction and warranty claims across different regions and car models to identify trends and support data-driven business decisions.
