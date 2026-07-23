@@ -52,6 +52,7 @@ library(tidyverse)
 library(skimr)
 library(confintr)
 library(e1071)
+library(dplyr)
 # Import data set
 car_data <- read_csv("car_data.csv",show_col_types = FALSE)
 ```
@@ -79,6 +80,41 @@ knitr::kable(head(car_data))
 ## Dataset Overview
 
 The dataset contains information on the performance of different car models across various regions in South Africa. It includes variables related to vehicle reliability, customer satisfaction, market performance, and other characteristics that influence brand performance. The dataset serves as the foundation for exploring trends, identifying relationships, and answering the business questions outlined in this report.
+
+## Data Cleaning
+
+```{R}
+colSums(is.na(car_data))
+```
+No missing values were detected in any of the variables. Therefore, no imputation or removal of observations was necessary.
+
+```{R}
+sum(duplicated(car_data))
+```
+No duplicate observations were identified, indicating that each record represents a unique vehicle entry.
+
+```{R}
+sapply(car_data, class)
+```
+All variables were stored using appropriate data types for subsequent statistical analysis.
+```{R}
+sum(car_data$number_of_warranty_claims < 0)
+```
+```{R}
+range(car_data$customer_satisfaction_score)
+```
+
+Customer satisfaction should be within its expected scale.There's no impossible value  found.
+
+```{R}
+boxplot(car_data$number_of_warranty_claims,
+        main = "Warranty Claims")
+boxplot(car_data$customer_satisfaction_score,
+        main = "Customer Satisfaction")
+boxplot(car_data$market_impact_score,
+        main = "Market Impact")
+```
+The data quality assessment indicated that the dataset was suitable for statistical analysis. No missing values, duplicate records, incorrect data types, or invalid observations were identified. Since the dataset was already clean, no preprocessing beyond verification was required
 
 
 #  Exploratory Data Analysis (EDA)
@@ -379,8 +415,7 @@ Alternative Hypothesis (H₁): Sedans have higher average customer
 satisfaction scores than Hatchbacks.
 
 ```{r}
-install.packages("dplyr")
-library(dplyr)
+
 X <- car_data %>%
   filter(car_model == "Sedan") %>%
   select(customer_satisfaction_score)
